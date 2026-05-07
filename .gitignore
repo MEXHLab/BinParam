@@ -1,5 +1,6 @@
 # Byte-compiled / optimized / DLL files
 __pycache__/
+**/__pycache__/
 *$py.class
 
 # C extensions
@@ -25,6 +26,7 @@ MANIFEST
 
 # Jupyter Notebook
 .ipynb_checkpoints
+.ipynb_checkpoints/
 
 # Environments
 .env
@@ -37,15 +39,26 @@ venv.bak/
 
 # vim swap files
 *.swp
+*.swo
 *.pyc
+*.pyo
 
 # Data files
 data/*
 !data/README.md
 smplify/prior.py
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.npy
+*.npz
 
 # IDE
 .vscode/
+.idea/
+.claude/
+*.code-workspace
 
 # Logs and outputs
 logs/
@@ -53,6 +66,10 @@ notebooks/output
 debug/
 results/
 output/
+outputs/
+wandb/
+runs/
+tensorboard/
 rm.sh
 del_checkpoints.sh
 
@@ -61,6 +78,16 @@ del_checkpoints.sh
 *.pt
 *.h5
 *.mat
+*.ckpt
+*.onnx
+*.engine
+
+# Local papers and submission artifacts
+*.pdf
+!docs/**/*.pdf
+
+# Archived non-paper code and external packages
+archive_not_for_paper/
 
 # Prediction outputs
 preds/

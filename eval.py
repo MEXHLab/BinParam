@@ -54,7 +54,6 @@ from core.cfgs import parse_args
 from utils.imutils import uncrop
 from utils.uv_vis import vis_smpl_iuv
 from utils.pose_utils import reconstruction_error
-# from utils.part_utils import PartRenderer  # 用于LSP数据集
 
 import logging
 logger = logging.getLogger(__name__)

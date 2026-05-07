@@ -25,7 +25,6 @@ from collections import namedtuple
 import json
 
 from core import path_config, constants
-from utils import pose_tracker
 
 SMPL_MEAN_PARAMS = path_config.SMPL_MEAN_PARAMS
 SMPL_MODEL_DIR = path_config.SMPL_MODEL_DIR
