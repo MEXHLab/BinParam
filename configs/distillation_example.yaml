@@ -1,0 +1,54 @@
+# 蒸馏训练示例配置文件
+# 使用方法: python train.py --cfg_file configs/distillation_example.yaml
+
+# 基础配置
+OUTPUT_DIR: 'results/distillation_experiment'
+DEVICE: 'cuda'
+SEED_VALUE: 42
+
+# 训练配置
+TRAIN:
+  VAL_LOOP: True
+  BATCH_SIZE: 32
+  NUM_EPOCHS: 100
+  PIN_MEMORY: True
+
+# 损失函数配置
+LOSS:
+  KP_2D_W: 300.0
+  KP_3D_W: 300.0
+  SHAPE_W: 0.06
+  POSE_W: 60.0
+  VERT_W: 0.0
+  INDEX_WEIGHTS: 2.0
+  PART_WEIGHTS: 0.3
+  POINT_REGRESSION_WEIGHTS: 0.5
+  
+  # 蒸馏损失配置
+  DISTILLATION:
+    ENABLED: True                    # 启用蒸馏
+    ALPHA: 0.3                      # 蒸馏损失权重 (0.3表示30%蒸馏损失，70%原始损失)
+    TEMPERATURE: 4.0                # 蒸馏温度参数
+    TYPE: 'kl'                      # 蒸馏类型: 'kl', 'mse', 'cosine'
+    ENCODER_LAYERS: ['vis_feat_list']  # 需要蒸馏的编码器层
+    TEACHER_MODEL_PATH: '/data/cyj/code/PyMAF/logs/pymaf_res50/wo_checkpoint_baseline/checkpoints/model_best.pt'  # 教师模型路径
+    TEACHER_MODEL_TYPE: 'pymaf_net'      # 教师模型类型: 'auto', 'hmr', 'pymaf_net'
+    FLEXIBLE_LOADING: True          # 启用灵活加载（忽略不匹配的参数）
+
+# 模型配置
+MODEL:
+  PyMAF:
+    AUX_SUPV_ON: True
+    N_ITER: 3
+    DP_HEATMAP_SIZE: 56
+
+# 测试配置
+TEST:
+  BATCH_SIZE: 32
+  NUM_WORKERS: 4
+
+# 优化器配置
+SOLVER:
+  BASE_LR: 0.0001
+  EPOCHS: [50, 100]
+  GAMMA: 0.1

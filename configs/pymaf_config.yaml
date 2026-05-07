@@ -1,0 +1,99 @@
+SOLVER:
+  MAX_ITER: 500000
+  TYPE: Adam
+  BASE_LR: 0.00005
+  GAMMA: 0.1
+  STEPS: [0]
+  EPOCHS: [0]
+DEBUG: False
+LOGDIR: ''
+DEVICE: cuda
+NUM_WORKERS: 8
+SEED_VALUE: -1
+LOSS:
+  KP_2D_W: 300.0
+  KP_3D_W: 300.0
+  SHAPE_W: 0.06
+  POSE_W: 60.0
+  VERT_W: 0.0
+  INDEX_WEIGHTS: 2.0
+  # Loss weights for surface parts. (24 Parts)
+  PART_WEIGHTS: 0.3
+  # Loss weights for UV regression.
+  POINT_REGRESSION_WEIGHTS: 0.5
+  #todo 这里添加了蒸馏损失
+  DISTILLATION:
+    ENABLED: False              # 启用蒸馏
+    ALPHA: 0.01                    # 蒸馏损失超参
+    TEMPERATURE: 4.0                # 蒸馏温度参数
+    TYPE: 'kl'                      # 蒸馏类型: 'kl', 'mse', 'cosine'
+    ENCODER_LAYERS: ['vis_feat_list']  # 需要蒸馏的编码器层
+    TEACHER_MODEL_PATH: '/data/cyj/code/PyMAF/logs/pymaf_res50/wo_checkpoint_baseline/checkpoints/model_best.pt'  # 教师模型路径
+    TEACHER_MODEL_TYPE: 'pymaf_net'      # 教师模型类型: 'auto', 'hmr', 'pymaf_net'
+    FLEXIBLE_LOADING: True          # 启用灵活加载（忽略不匹配的参数）
+
+
+TRAIN:
+  NUM_WORKERS: 16
+  BATCH_SIZE: 32
+  PIN_MEMORY: True
+  #todo  -----------
+  LOG_FERQ: 100
+  #todo------------------
+TEST:
+  BATCH_SIZE: 32
+MODEL:
+  PyMAF:
+    #todo  这里定义是否采用全局平均展平
+    #======================================================
+    #MAF 是 PyMAF 框架中提出的一种 迭代回馈机制，用于更好地拟合 SMPL mesh 和图像关键点之间的差异。它分为两个阶段：
+    #Global Regression：全局预测 SMPL 参数；
+    #MAF Refinement：将预测 mesh 投影回图像，与2D关键点比对，反馈误差信息，进一步优化 SMPL 参数。
+    #=============================================================================================
+    MAF_ON: False
+    BACKBONE: 'res50'
+    MLP_DIM: [256, 128, 64, 5]
+    N_ITER: 3
+    AUX_SUPV_ON: True
+    DP_HEATMAP_SIZE: 56
+RES_MODEL:
+  DECONV_WITH_BIAS: False
+  NUM_DECONV_LAYERS: 3
+  NUM_DECONV_FILTERS:
+  - 256
+  - 256
+  - 256
+  NUM_DECONV_KERNELS:
+  - 4
+  - 4
+  - 4
+
+POSE_RES_MODEL:
+  INIT_WEIGHTS: True
+  NAME: 'pose_resnet'
+  PRETR_SET: 'imagenet'   # 'none' 'imagenet' 'coco'
+  # PRETRAINED: 'data/pretrained_model/resnet50-19c8e357.pth'
+  #todo
+  # PRETRAINED_IM: '/data/cyj/code/PyMAFX/data/pretrained_model/PyMAF-X_model_checkpoint_v1.1.pt'
+  # PRETRAINED_COCO: '/data/cyj/code/PyMAFX/data/pretrained_model/PyMAF-X_model_checkpoint_v1.1.pt'
+  PRETRAINED_IM: '/data/cyj/code/PyMAF/PyMAF-smpl/PyMAF-smpl/data/pretrained_model/resnet50-19c8e357.pth'
+  # PRETRAINED_IM: '/data/cyj/code/PyMAF/logs/bi_encoder_weights_RBONN.pth'
+  # PRETRAINED_COCO: 'data/pretrained_model/pose_resnet_50_256x192.pth.tar'
+  EXTRA:
+    TARGET_TYPE: 'gaussian'
+    HEATMAP_SIZE:
+    - 48
+    - 64
+    SIGMA: 2
+    FINAL_CONV_KERNEL: 1
+    DECONV_WITH_BIAS: False
+    NUM_DECONV_LAYERS: 3
+    NUM_DECONV_FILTERS:
+    - 256
+    - 256
+    - 256
+    NUM_DECONV_KERNELS:
+    - 4
+    - 4
+    - 4
+    NUM_LAYERS: 50

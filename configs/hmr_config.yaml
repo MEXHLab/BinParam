@@ -1,0 +1,76 @@
+# HMR网络配置参数
+test1:
+  # 二值化相关配置
+  binarize: false  # 是否使用二值化全连接层
+  keep_first_precision: false  # 是否保持第一层全连接层全精度
+  keep_last_precision: false  # 是否保持最后一层参数回归层全精度
+  
+  # 网络结构配置
+  n_iter: 1  # 迭代次数
+  mid_dim: 1024   # 中间层维度
+
+  # 正交升维和逆变换降维相关配置
+  orthogonal_projector: false  # 是否使用正交升维和逆变换降维
+  multi_num: {'pose': 1, 'shape': 1, 'cam': 1}  # 每个参数的维度
+  group_ema: false  # 是否使用组EMA
+
+
+test2:
+  # 二值化相关配置
+  binarize: false  # 是否使用二值化全连接层
+  keep_first_precision: false  # 是否保持第一层全连接层全精度
+  keep_last_precision: false  # 是否保持最后一层参数回归层全精度
+  
+  # 网络结构配置
+  n_iter: 1  # 迭代次数
+  mid_dim: 1024   # 中间层维度
+
+  # 正交升维和逆变换降维相关配置
+  orthogonal_projector: true  # 是否使用正交升维和逆变换降维
+  multi_num: {'pose': 1, 'shape': 1, 'cam': 1}  # 每个参数的维度倍数
+  group_ema: false  # 是否使用组EMA
+
+test3:
+  # 二值化相关配置
+  binarize: true  # 是否使用二值化全连接层
+  keep_first_precision: true  # 是否保持第一层全连接层全精度
+  keep_last_precision: true  # 是否保持最后一层参数回归层全精度
+  
+  # 网络结构配置
+  n_iter: 3  # 迭代次数
+  mid_dim: 1024   # 中间层维度
+
+  # 正交升维和逆变换降维相关配置
+  orthogonal_projector: false  # 是否使用正交升维和逆变换降维
+  multi_num: {'pose': 2, 'shape': 2, 'cam': 4}  # 每个参数的维度倍数
+  group_ema: false  # 是否使用组EMA
+
+test4:
+  # 二值化相关配置
+  binarize: true  # 是否使用二值化全连接层
+  keep_first_precision: true  # 是否保持第一层全连接层全精度
+  keep_last_precision: true  # 是否保持最后一层参数回归层全精度
+  
+  # 网络结构配置
+  n_iter: 3  # 迭代次数
+  mid_dim: 1024   # 中间层维度
+
+  # 正交升维和逆变换降维相关配置
+  orthogonal_projector: true  # 是否使用正交升维和逆变换降维
+  multi_num: {'pose': 2, 'shape': 2, 'cam': 4}  # 每个参数的维度倍数
+  group_ema: true  # 是否使用组EMA
+
+test5:
+  # 二值化相关配置
+  binarize: true  # 是否使用二值化全连接层
+  keep_first_precision: true  # 是否保持第一层全连接层全精度
+  keep_last_precision: true  # 是否保持最后一层参数回归层全精度
+  
+  # 网络结构配置
+  n_iter: 1  # 迭代次数
+  mid_dim: 1024   # 中间层维度
+
+  # 正交升维和逆变换降维相关配置
+  orthogonal_projector: true  # 是否使用正交升维和逆变换降维
+  multi_num: {'pose': 2, 'shape': 2, 'cam': 4}  # 每个参数的维度倍数
+  group_ema: true  # 是否使用组EMA
