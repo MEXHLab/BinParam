@@ -4,22 +4,10 @@ This directory contains the binary best model used for the PyMAF-based BinParam 
 
 ## Files
 
-- `model_best.pt`
-  - Original training checkpoint format.
-  - Contains: `model`, `optimizer`, `epoch`, `batch_idx`, `batch_size`, `total_step_count`.
-  - This is the default checkpoint used by `eval.py`.
-
 - `model_best.pth`
   - Pure `state_dict` exported from `model_best.pt`.
   - Contains only model tensors and can be loaded with `model.load_state_dict(...)`.
 
-Source experiment:
-
-```text
-logs/pymaf_res50_mix/pymaf_res50_mix_as_lp3_mlp256-128-64-5_Oct21-14-55-49-Xfv/checkpoints/model_best.pt
-```
-
-The local `model_best.pt` should be byte-identical to that source checkpoint.
 
 ## Required Config
 
@@ -156,12 +144,3 @@ This checkpoint corresponds to **BinParam(RBONN)** in the paper.
 
 `eval.py` prints PA-MPJPE as `Reconstruction Error`.
 
-## Notes
-
-- `eval.py` supports both checkpoint formats:
-  - `model_best.pt`: loads `checkpoint['model']`
-  - `model_best.pth`: loads the state dict directly
-- It also accepts common state dict keys: `model`, `state_dict`, and `model_state_dict`.
-- A leading `module.` prefix from `DataParallel`/`DistributedDataParallel` checkpoints is stripped automatically.
-- If an old checkpoint contains legacy `*.hadamard` buffer keys, `eval.py` ignores those cache keys during loading.
-- For reproducibility, keep `models/pymaf_net.py`, `models/bi_pose_resnet.py`, and `configs/binparam_pymaf_res50_mix_best.yaml` synchronized with this note.

@@ -84,7 +84,7 @@ See `checkpoints/README.md` for the exact checkpoint format, model switches in `
 
 ## Git LFS
 
-The released checkpoint is 623 MB, so it is tracked through Git LFS via `.gitattributes`. Before pushing or pulling the checkpoint, make sure Git LFS is available:
+The released checkpoint is 290 MB, so it is tracked through Git LFS via `.gitattributes`. Before pushing or pulling the checkpoint, make sure Git LFS is available:
 
 ```bash
 git lfs install
