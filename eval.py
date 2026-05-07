@@ -58,15 +58,23 @@ from utils.pose_utils import reconstruction_error
 import logging
 logger = logging.getLogger(__name__)
 
+DEFAULT_CHECKPOINT = 'checkpoints/model_best.pt'
+DEFAULT_CFG_FILE = 'configs/binparam_pymaf_res50_mix_best.yaml'
+PAPER_3DPW_RESULTS = {
+    'pve': 127.4,
+    'mpjpe': 108.9,
+    'reconstruction_error': 65.0,
+}
+
 # 定义命令行参数
 parser = argparse.ArgumentParser()
-parser.add_argument('--checkpoint', default=None, help='网络检查点的路径')
+parser.add_argument('--checkpoint', default=DEFAULT_CHECKPOINT, help='网络检查点的路径')
 parser.add_argument('--dataset', choices=['h36m-p1', 'h36m-p2', 'h36m-p2-mosh', 'lsp', '3dpw', 'mpi-inf-3dhp', '3doh50k'],
-                    default='h36m-p2', help='选择评估数据集')
+                    default='3dpw', help='选择评估数据集')
 parser.add_argument('--batch_size', default=32, type=int, help='测试的批处理大小')
 parser.add_argument('--log_freq', default=50, type=int, help='打印中间结果的频率')
 parser.add_argument('--regressor', type=str, choices=['hmr', 'pymaf_net'], default='pymaf_net', help='SMPL回归器的名称')
-parser.add_argument('--cfg_file', type=str, default='configs/pymaf_config.yaml', help='PyMAF的配置文件路径')
+parser.add_argument('--cfg_file', type=str, default=DEFAULT_CFG_FILE, help='PyMAF的配置文件路径')
 parser.add_argument('--misc', default=None, type=str, nargs="*", help='其他参数')
 
 parser.add_argument('--shuffle', default=False, action='store_true', help='是否打乱数据')
@@ -77,6 +85,13 @@ parser.add_argument('--vis_demo', default=False, action='store_true', help='结�
 parser.add_argument('--ratio', default=1, type=int, help='可视化时的图像大小比例')
 parser.add_argument('--profile_model', default=False, action='store_true', help='是否统计模型参数量和FLOPs')
 parser.add_argument('--input_size', default=224, type=int, help='用于FLOPs计算的输入图像尺寸')
+parser.add_argument('--skip_layer_stats', default=False, action='store_true', help='跳过逐层参数表，减少评测日志长度')
+parser.add_argument('--expected_pve', default=None, type=float, help='期望PVE(mm)，用于和论文结果做一致性检查')
+parser.add_argument('--expected_mpjpe', default=None, type=float, help='期望MPJPE(mm)，用于和论文结果做一致性检查')
+parser.add_argument('--expected_recon_error', default=None, type=float, help='期望PA-MPJPE/Reconstruction Error(mm)，用于和论文结果做一致性检查')
+parser.add_argument('--tolerance_mm', default=1.0, type=float, help='论文指标一致性检查的允许误差(mm)')
+parser.add_argument('--dry_run', default=False, action='store_true', help='只加载配置、模型、checkpoint和数据集，不执行完整评测')
+parser.add_argument('--max_batches', default=None, type=int, help='最多评测多少个batch，便于smoke test；默认跑完整数据集')
 
 
 def count_parameters(model):
@@ -720,10 +735,11 @@ def run_evaluation(model, dataset):
     model.to(device)
 
     # 打印按层参数统计表
-    try:
-        print_model_layer_params(model)
-    except Exception as e:
-        print(f"逐层参数统计失败: {e}")
+    if not args.skip_layer_stats:
+        try:
+            print_model_layer_params(model)
+        except Exception as e:
+            print(f"逐层参数统计失败: {e}")
 
     # 如果需要分析模型复杂度
     if args.profile_model:
@@ -801,6 +817,7 @@ def run_evaluation(model, dataset):
     # 遍历整个数据集
     cnt = 0
     results_dict = {'id': [], 'pred': [], 'pred_pa': [], 'gt': []}
+    processed_count = 0
     for step, batch in enumerate(tqdm(data_loader, desc='Eval', total=len(data_loader))):
         # 从批处理中获取真实标注
         gt_pose = batch['pose'].to(device)
@@ -810,6 +827,8 @@ def run_evaluation(model, dataset):
         images = batch['img'].to(device)
         gender = batch['gender'].to(device)
         curr_batch_size = images.shape[0]
+        batch_start = step * batch_size
+        batch_end = batch_start + curr_batch_size
 
         # 如果需要保存结果，则处理图像名称以获取ID
         if save_results:
@@ -853,9 +872,9 @@ def run_evaluation(model, dataset):
             # 将旋转矩阵转换为角度轴表示
             pred_pose = tgm.rotation_matrix_to_angle_axis(rotmat).contiguous().view(-1, 72)
             # 将预测的结果存储到numpy数组中
-            smpl_pose[step * batch_size:step * batch_size + curr_batch_size, :] = pred_pose.cpu().numpy()
-            smpl_betas[step * batch_size:step * batch_size + curr_batch_size, :]  = pred_betas.cpu().numpy()
-            smpl_camera[step * batch_size:step * batch_size + curr_batch_size, :]  = pred_camera.cpu().numpy()
+            smpl_pose[batch_start:batch_end, :] = pred_pose.cpu().numpy()
+            smpl_betas[batch_start:batch_end, :]  = pred_betas.cpu().numpy()
+            smpl_camera[batch_start:batch_end, :]  = pred_camera.cpu().numpy()
 
         # 评估3D姿态
         if eval_pose:
@@ -863,7 +882,7 @@ def run_evaluation(model, dataset):
             J_regressor_batch = J_regressor[None, :].expand(pred_vertices.shape[0], -1, -1).to(device)
             # 获取14个地面真实关节
             if 'h36m' in dataset_name or 'mpi-inf' in dataset_name or '3doh50k' in dataset_name:
-                gt_keypoints_3d = batch['pose_3d'].cuda()
+                gt_keypoints_3d = batch['pose_3d'].to(device)
                 gt_keypoints_3d = gt_keypoints_3d[:, joint_mapper_gt, :-1]
             # 对于3DPW数据集，从渲染的形状中获取14个共同关节
             else:
@@ -880,23 +899,23 @@ def run_evaluation(model, dataset):
                 per_vertex_error = torch.sqrt(((pred_vertices - gt_vertices) ** 2).sum(dim=-1)).mean(dim=-1).cpu().numpy()
             else:
                 per_vertex_error = torch.sqrt(((pred_vertices - gt_vertices_nt) ** 2).sum(dim=-1)).mean(dim=-1).cpu().numpy()
-            pve[step * batch_size:step * batch_size + curr_batch_size] = per_vertex_error
+            pve[batch_start:batch_end] = per_vertex_error
 
             # 从预测的顶点中获取14个预测关节
             pred_keypoints_3d = torch.matmul(J_regressor_batch, pred_vertices)
             if save_results:
-                pred_joints[step * batch_size:step * batch_size + curr_batch_size, :, :]  = pred_keypoints_3d.cpu().numpy()
+                pred_joints[batch_start:batch_end, :, :]  = pred_keypoints_3d.cpu().numpy()
             pred_pelvis = pred_keypoints_3d[:, [0],:].clone()
             pred_keypoints_3d = pred_keypoints_3d[:, joint_mapper_h36m, :]
             pred_keypoints_3d = pred_keypoints_3d - pred_pelvis
 
             # 计算绝对误差（MPJPE）
             error = torch.sqrt(((pred_keypoints_3d - gt_keypoints_3d) ** 2).sum(dim=-1)).mean(dim=-1).cpu().numpy()
-            mpjpe[step * batch_size:step * batch_size + curr_batch_size] = error
+            mpjpe[batch_start:batch_end] = error
 
             # 计算重投影误差（Reconstruction Error）
             r_error, pred_keypoints_3d_pa = reconstruction_error(pred_keypoints_3d.cpu().numpy(), gt_keypoints_3d.cpu().numpy(), reduction=None)
-            recon_err[step * batch_size:step * batch_size + curr_batch_size] = r_error
+            recon_err[batch_start:batch_end] = r_error
 
             # 如果需要保存结果，则将地面真实关节、预测关节和对齐后的预测关节保存到结果字典中
             if save_results:
@@ -980,10 +999,15 @@ def run_evaluation(model, dataset):
         if step % log_freq == log_freq - 1:
             if eval_pose:
                 # 打印平均的MPJPE（毫米为单位）
-                print('MPJPE: ' + str(1000 * mpjpe[:step * batch_size].mean()))
+                print('MPJPE: ' + str(1000 * mpjpe[:batch_end].mean()))
                 # 打印重构误差的平均值（毫米为单位）
-                print('Reconstruction Error: ' + str(1000 * recon_err[:step * batch_size].mean()))
+                print('Reconstruction Error: ' + str(1000 * recon_err[:batch_end].mean()))
                 print()
+
+        processed_count = batch_end
+        if args.max_batches is not None and (step + 1) >= args.max_batches:
+            print(f'达到 --max_batches={args.max_batches}，提前结束评测。')
+            break
             if eval_masks:
                 # 打印掩码的平均准确率
                 print('Accuracy: ', accuracy / pixel_count)
@@ -1018,13 +1042,25 @@ def run_evaluation(model, dataset):
     except:
         pass
     if eval_pose:
+        if processed_count == 0:
+            raise RuntimeError('没有完成任何batch，无法计算评测指标。')
+        pve_eval = pve[:processed_count]
+        mpjpe_eval = mpjpe[:processed_count]
+        recon_err_eval = recon_err[:processed_count]
         # 打印平均的PVE（毫米为单位）
-        print('PVE: ' + str(1000 * pve.mean()))
+        pve_mm = float(1000 * pve_eval.mean())
+        mpjpe_mm = float(1000 * mpjpe_eval.mean())
+        recon_err_mm = float(1000 * recon_err_eval.mean())
+        print('PVE: ' + str(pve_mm))
         # 打印平均的MPJPE（毫米为单位）
-        print('MPJPE: ' + str(1000 * mpjpe.mean()))
+        print('MPJPE: ' + str(mpjpe_mm))
         # 打印平均的重构误差（毫米为单位）
-        print('Reconstruction Error: ' + str(1000 * recon_err.mean()))
+        print('Reconstruction Error: ' + str(recon_err_mm))
         print()
+    else:
+        pve_mm = None
+        mpjpe_mm = None
+        recon_err_mm = None
     if eval_masks:
         # 打印掩码的平均准确率
         print('Accuracy: ', accuracy / pixel_count)
@@ -1062,6 +1098,57 @@ def run_evaluation(model, dataset):
     else:
         act_row = None  # 如果不是h36m-p2数据集，则不进行动作误差信息的打印
 
+    return {
+        'pve': pve_mm,
+        'mpjpe': mpjpe_mm,
+        'reconstruction_error': recon_err_mm,
+        'dataset': dataset_name,
+    }
+
+
+def check_expected_metrics(metrics, args):
+    """Compare current evaluation metrics with paper-reported values."""
+    checks = [
+        ('PVE', metrics.get('pve'), args.expected_pve),
+        ('MPJPE', metrics.get('mpjpe'), args.expected_mpjpe),
+        ('Reconstruction Error', metrics.get('reconstruction_error'), args.expected_recon_error),
+    ]
+    enabled = [item for item in checks if item[2] is not None]
+    if not enabled:
+        return
+
+    print('*** 论文指标一致性检查 ***')
+    failed = []
+    for name, actual, expected in enabled:
+        if actual is None:
+            print(f'{name}: 当前数据集未计算该指标')
+            failed.append(name)
+            continue
+        diff = abs(actual - expected)
+        ok = diff <= args.tolerance_mm
+        status = 'OK' if ok else 'FAIL'
+        print(f'{name}: actual={actual:.2f}mm, expected={expected:.2f}mm, diff={diff:.2f}mm [{status}]')
+        if not ok:
+            failed.append(name)
+    if failed:
+        raise SystemExit(f'指标与论文结果差异超过 {args.tolerance_mm:.2f}mm: {", ".join(failed)}')
+
+
+def load_checkpoint_state_dict(checkpoint_path):
+    """Load either a training checkpoint or a pure PyTorch state_dict."""
+    checkpoint = torch.load(checkpoint_path, map_location='cpu')
+    if isinstance(checkpoint, dict):
+        for key in ('model', 'state_dict', 'model_state_dict'):
+            if key in checkpoint:
+                checkpoint = checkpoint[key]
+                break
+    if not isinstance(checkpoint, dict):
+        raise TypeError(f'checkpoint格式不支持: {type(checkpoint)}')
+
+    if all(str(key).startswith('module.') for key in checkpoint.keys()):
+        checkpoint = {key[len('module.'):]: value for key, value in checkpoint.items()}
+    return checkpoint
+
 if __name__ == '__main__':
     # 解析命令行参数
     args = parser.parse_args()
@@ -1075,14 +1162,34 @@ if __name__ == '__main__':
 
     # 如果提供了预训练模型的检查点，则加载模型参数
     if args.checkpoint is not None:
-        checkpoint = torch.load(args.checkpoint)  # 加载检查点文件
-        strict = args.regressor != 'hmr'  # 如果使用的是hmr模型，则不进行严格匹配
-        model.load_state_dict(checkpoint['model'], strict=strict)  # 加载模型状态字典
+        if not os.path.exists(args.checkpoint):
+            raise FileNotFoundError(f'找不到checkpoint: {args.checkpoint}')
+        state_dict = load_checkpoint_state_dict(args.checkpoint)
+        incompatible = model.load_state_dict(state_dict, strict=False)  # 加载模型状态字典
+        missing = list(incompatible.missing_keys)
+        unexpected = list(incompatible.unexpected_keys)
+        unexpected_not_allowed = [key for key in unexpected if not key.endswith('.hadamard')]
+        if missing or unexpected_not_allowed:
+            raise RuntimeError(
+                'checkpoint结构不匹配: '
+                f'missing={missing}, unexpected_not_allowed={unexpected_not_allowed}'
+            )
+        if unexpected:
+            print(f'checkpoint加载提示: 忽略 {len(unexpected)} 个旧版Hadamard缓存key')
+        print(f'已加载checkpoint: {args.checkpoint}')
 
     model.eval()  # 将模型设置为评估模式
 
     # 设置评估数据集
     dataset = BaseDataset(args, args.dataset, is_train=False)
+    if args.dry_run:
+        print('dry run完成:')
+        print(f'  checkpoint: {args.checkpoint}')
+        print(f'  cfg_file: {args.cfg_file}')
+        print(f'  dataset: {args.dataset}')
+        print(f'  samples: {len(dataset)}')
+        raise SystemExit(0)
 
     # 运行评估函数
-    run_evaluation(model, dataset)
+    metrics = run_evaluation(model, dataset)
+    check_expected_metrics(metrics, args)

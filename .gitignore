@@ -81,6 +81,9 @@ del_checkpoints.sh
 *.ckpt
 *.onnx
 *.engine
+!checkpoints/
+!checkpoints/**/*.pth
+!checkpoints/**/*.json
 
 # Local papers and submission artifacts
 *.pdf
