@@ -21,16 +21,17 @@ LOSS:
   PART_WEIGHTS: 0.3
   # Loss weights for UV regression.
   POINT_REGRESSION_WEIGHTS: 0.5
-  #todo 这里添加了蒸馏损失
+
+  # Distillation loss settings.
   DISTILLATION:
-    ENABLED: False              # 启用蒸馏
-    ALPHA: 0.01                    # 蒸馏损失超参
-    TEMPERATURE: 4.0                # 蒸馏温度参数
-    TYPE: 'kl'                      # 蒸馏类型: 'kl', 'mse', 'cosine'
-    ENCODER_LAYERS: ['vis_feat_list']  # 需要蒸馏的编码器层
-    TEACHER_MODEL_PATH: '/data/cyj/code/PyMAF/logs/pymaf_res50/wo_checkpoint_baseline/checkpoints/model_best.pt'  # 教师模型路径
-    TEACHER_MODEL_TYPE: 'pymaf_net'      # 教师模型类型: 'auto', 'hmr', 'pymaf_net'
-    FLEXIBLE_LOADING: True          # 启用灵活加载（忽略不匹配的参数）
+    ENABLED: False              # Enable teacher-student distillation.
+    ALPHA: 0.01                 # Distillation loss weight.
+    TEMPERATURE: 4.0            # Distillation temperature.
+    TYPE: 'kl'                  # Distillation type: 'kl', 'mse', or 'cosine'.
+    ENCODER_LAYERS: ['vis_feat_list']  # Encoder feature outputs used for distillation.
+    TEACHER_MODEL_PATH: '/data/cyj/code/PyMAF/logs/pymaf_res50/wo_checkpoint_baseline/checkpoints/model_best.pt'
+    TEACHER_MODEL_TYPE: 'pymaf_net'    # Teacher architecture: 'auto', 'hmr', or 'pymaf_net'.
+    FLEXIBLE_LOADING: True      # Ignore incompatible teacher parameters when loading.
 
 
 TRAIN:
@@ -44,11 +45,10 @@ TEST:
   BATCH_SIZE: 32
 MODEL:
   PyMAF:
-    #todo  这里定义是否采用全局平均展平
+    # MAF controls the mesh alignment feedback refinement loop.
     #======================================================
-    #MAF 是 PyMAF 框架中提出的一种 迭代回馈机制，用于更好地拟合 SMPL mesh 和图像关键点之间的差异。它分为两个阶段：
-    #Global Regression：全局预测 SMPL 参数；
-    #MAF Refinement：将预测 mesh 投影回图像，与2D关键点比对，反馈误差信息，进一步优化 SMPL 参数。
+    # Global regression predicts SMPL parameters from the global feature.
+    # MAF refinement samples image-aligned mesh features and refines parameters.
     #=============================================================================================
     MAF_ON: False
     BACKBONE: 'res50'

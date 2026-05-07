@@ -164,7 +164,7 @@ class PyRenderer:
         cam = cam.copy()
         if iwp_mode:
             resolution = np.array(img.shape[:2]) * scale_ratio
-            # 自动限制渲染分辨率，避免大图 OOM
+            
             max_side = float(max(resolution[0], resolution[1]))
             auto_scale = 1.0
             if self.max_render_size is not None and max_side > float(self.max_render_size):
@@ -201,7 +201,7 @@ class PyRenderer:
                 render_res = (int(crop_info['img_h'][0]), int(crop_info['img_w'][0]))
             else:
                 render_res = img.shape[:2] if type(img) is not list else img[0].shape[:2]
-            # 自动限制渲染分辨率
+            
             max_side = float(max(render_res[0], render_res[1]))
             auto_scale = 1.0
             if self.max_render_size is not None and max_side > float(self.max_render_size):
@@ -248,10 +248,10 @@ class PyRenderer:
 
         return_img = []
         for item in image_list:
-            # 使用有效缩放（显存保护或调用方指定）
+            
             effective_scale_ratio = scale_ratio
             if effective_scale_ratio == 1.:
-                # 与 viewport 同步：若 viewport 被缩放，按相同比例缩小背景图
+                
                 if type(img) is list:
                     orig_size = item.shape[:2]
                     if item.shape[0] != self.renderer.viewport_height or item.shape[1] != self.renderer.viewport_width:
@@ -264,7 +264,7 @@ class PyRenderer:
                 orig_size = item.shape[:2]
                 item = resize(item, (int(orig_size[0] * effective_scale_ratio), int(orig_size[1] * effective_scale_ratio)), anti_aliasing=True)
                 item = (item * 255).astype(np.uint8)
-            # 统一到 float32 再混合，避免 uint8 溢出带来的重影/色偏
+            
             rgb_float = rgb[:, :, :-1].astype(np.float32)
             item_float = item.astype(np.float32)
             mask_float = valid_mask.astype(np.float32)
@@ -280,7 +280,7 @@ class PyRenderer:
                 output_img_rgba[:, :, 3][valid_mask[:, :, 0]] = 255
                 output_img = output_img_rgba.astype(np.uint8)
             image = output_img.astype(np.uint8)
-            # 若缩放过，恢复到原始大小，方便后续保存或与原图拼接
+            
             if effective_scale_ratio != 1:
                 image = resize(image, (orig_size[0], orig_size[1]), anti_aliasing=True)
                 image = (image * 255).astype(np.uint8)

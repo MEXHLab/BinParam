@@ -24,7 +24,7 @@ def _format_ops_count(num_ops):
 def count_parameters(model: nn.Module):
     total_params = sum(p.numel() for p in model.parameters())
     trainable_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
-    # 简单按名称启发式统计二值化参数量（可根据项目需要微调）
+    
     binary_params = 0
     for name, module in model.named_modules():
         if hasattr(module, 'weight'):
@@ -77,7 +77,7 @@ def profile_ops_runtime_hooks(model: nn.Module, input_tensor: torch.Tensor):
     bops = 0
     flops = 0
 
-    # 自定义/二值化层（若存在）
+    
     try:
         from models.bi_pose_resnet import HardBinaryConv, HardBinaryConvTranspose2d, RBOConv
         _HAS_HBIN = True
@@ -187,7 +187,7 @@ def profile_ops_runtime_hooks(model: nn.Module, input_tensor: torch.Tensor):
 
     hooks = []
     for mod in model.modules():
-        # 先自定义（二值化）层计入 BOPs
+        
         if _HAS_HBIN:
             if HardBinaryConv is not None and isinstance(mod, HardBinaryConv):
                 hooks.append(mod.register_forward_hook(hook_Fconv2d))
@@ -202,7 +202,7 @@ def profile_ops_runtime_hooks(model: nn.Module, input_tensor: torch.Tensor):
             hooks.append(mod.register_forward_hook(hook_Flinear))
             continue
 
-        # 再标准层计入 FLOPs
+        
         if isinstance(mod, nn.Conv2d):
             hooks.append(mod.register_forward_hook(hook_conv2d))
         elif isinstance(mod, nn.ConvTranspose2d):
@@ -227,7 +227,7 @@ def profile_model(model: nn.Module, img_size: int = 224, batch_size: int = 1):
     device = next(model.parameters()).device
     x = torch.randn(batch_size, 3, img_size, img_size, device=device)
 
-    # 参数量
+    
     param_stats = count_parameters(model)
     print("参数量统计:")
     print(f"  总参数量: {param_stats['total']:,}")
@@ -246,10 +246,10 @@ def profile_model(model: nn.Module, img_size: int = 224, batch_size: int = 1):
     except Exception as e:
         print(f"thop计算FLOPs失败: {e}")
 
-    # pthflops（若可用）
+    
     flops_pth, bops_pth = profile_ops_with_pthflops(model, x)
 
-    # 回退：始终用运行时hook统计一次，确保能看到BOPs
+    
     try:
         rt_flops, rt_bops = profile_ops_runtime_hooks(model, x)
         print("OPS统计 (runtime hooks):")
@@ -259,7 +259,7 @@ def profile_model(model: nn.Module, img_size: int = 224, batch_size: int = 1):
     except Exception as e:
         print(f"runtime hooks 统计OPS失败: {e}")
 
-    # 简单推理时间
+    
     print("推理时间测试:")
     model.eval()
     warmup_steps = 10
@@ -301,7 +301,7 @@ def main():
     parser.add_argument('--input_size', default=224, type=int, help='用于FLOPs计算的输入图像尺寸')
     args = parser.parse_args()
 
-    # 延迟导入以避免训练环境依赖
+    
     from models import hmr, pymaf_net
     from core import path_config
 

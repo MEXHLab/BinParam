@@ -205,7 +205,7 @@ def generate_heatmap(joints, heatmap_size, sigma=1, joints_vis=None):
         # Check that any part of the gaussian is in-bounds
         ul = [int(mu_x - tmp_size), int(mu_y - tmp_size)]
         br = [int(mu_x + tmp_size + 1), int(mu_y + tmp_size + 1)]
-        if ul[0] >= heatmap_size[0] or ul[1] >= heatmap_size[1] \
+        if ul[0] >= heatmap_size[0] or ul[1] >= heatmap_size[1]\
                 or br[0] < 0 or br[1] < 0:
             # If not, just return the image as is
             target_weight[joint_id] = 0
@@ -235,7 +235,7 @@ def generate_heatmap(joints, heatmap_size, sigma=1, joints_vis=None):
 
         v = target_weight[joint_id]
         if v > 0.5:
-            target[joint_id][img_y[0]:img_y[1], img_x[0]:img_x[1]] = \
+            target[joint_id][img_y[0]:img_y[1], img_x[0]:img_x[1]] =\
                 g[g_y[0]:g_y[1], g_x[0]:g_x[1]]
 
     return target, target_weight

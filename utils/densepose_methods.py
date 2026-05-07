@@ -134,8 +134,8 @@ class DensePoseMethods:
         ##
         Vert_indices = self.All_vertices[self.FacesDensePose[FaceIndex]] - 1
         ##
-        p = Vertices[Vert_indices[0], :] * bc1 + \
-            Vertices[Vert_indices[1], :] * bc2 + \
+        p = Vertices[Vert_indices[0], :] * bc1 +\
+            Vertices[Vert_indices[1], :] * bc2 +\
             Vertices[Vert_indices[2], :] * bc3
         ##
         return (p)

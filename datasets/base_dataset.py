@@ -136,7 +136,7 @@ class BaseDataset(Dataset):
         rot = 0            # rotation
         sc = 1            # scaling
 
-        # 如果禁用数据增强，直接返回默认值
+
         if not self.use_augmentation:
             return flip, pn, rot, sc
 
@@ -147,7 +147,7 @@ class BaseDataset(Dataset):
             
             # Each channel is multiplied with a number 
             # in the area [1-opt.noiseFactor,1+opt.noiseFactor]
-            # 检查参数是否存在，如果不存在则使用默认值
+
             noise_factor = getattr(self.options, 'noise_factor', 0.4)
             pn = np.random.uniform(1-noise_factor, 1+noise_factor, 3)
             
@@ -224,17 +224,17 @@ class BaseDataset(Dataset):
         return pose
 
     def __getitem__(self, index):#todo
-        # 尝试加载样本，如果失败则跳过
-        max_attempts = 100  # 最多尝试100次
+
+        max_attempts = 100
         for attempt in range(max_attempts):
             try:
                 return self._load_sample((index + attempt) % len(self))
             except Exception as e:
                 if attempt == max_attempts - 1:
-                    # 如果所有尝试都失败，抛出异常让上层处理
+
                     logger.error(f'Failed to load any sample after {max_attempts} attempts')
                     raise RuntimeError(f'All samples failed to load after {max_attempts} attempts')
-                # 记录跳过的样本
+
                 logger.debug(f'Skipping sample {index + attempt}, trying next one')
                 continue
     
@@ -248,13 +248,13 @@ class BaseDataset(Dataset):
 
         # Load image
         imgname = join(self.img_dir, self.imgname[index])
-        # 使用PIL替代OpenCV以避免Caffe2 thread-pool泄漏
+
         try:
             from PIL import Image
             import numpy as np
             pil_img = Image.open(imgname).convert('RGB')
             img = np.array(pil_img).astype(np.float32)
-            # BGR to RGB (PIL已经是RGB格式，所以不需要转换)
+
             orig_shape = np.array(img.shape)[:2]
         except Exception as e:
             raise ValueError(f"Failed to load image: {imgname}, error: {str(e)}")

@@ -44,17 +44,17 @@ cfg.LOSS.INDEX_WEIGHTS = 2.0
 cfg.LOSS.PART_WEIGHTS = 0.3
 # Loss weights for UV regression.
 cfg.LOSS.POINT_REGRESSION_WEIGHTS = 0.5
-#todo这里添加了蒸馏损失
-# 蒸馏损失配置
+
+
 cfg.LOSS.DISTILLATION = CN(new_allowed=True)
-cfg.LOSS.DISTILLATION.ENABLED = False  # 是否启用蒸馏
-cfg.LOSS.DISTILLATION.ALPHA = 0.5     # 蒸馏损失权重
-cfg.LOSS.DISTILLATION.TEMPERATURE = 4.0  # 蒸馏温度
-cfg.LOSS.DISTILLATION.TYPE = 'kl'      # 蒸馏类型: 'kl', 'mse', 'cosine'
-cfg.LOSS.DISTILLATION.ENCODER_LAYERS = ['vis_feat_list']  # 需要蒸馏的编码器层
-cfg.LOSS.DISTILLATION.TEACHER_MODEL_PATH = ''  # 教师模型路径
-cfg.LOSS.DISTILLATION.TEACHER_MODEL_TYPE = 'pymaf_net'  # 教师模型类型: 'auto', 'hmr', 'pymaf_net', 'custom'
-cfg.LOSS.DISTILLATION.FLEXIBLE_LOADING = True  # 是否启用灵活加载（忽略不匹配的参数）
+cfg.LOSS.DISTILLATION.ENABLED = False  
+cfg.LOSS.DISTILLATION.ALPHA = 0.5     
+cfg.LOSS.DISTILLATION.TEMPERATURE = 4.0  
+cfg.LOSS.DISTILLATION.TYPE = 'kl'      
+cfg.LOSS.DISTILLATION.ENCODER_LAYERS = ['vis_feat_list']  
+cfg.LOSS.DISTILLATION.TEACHER_MODEL_PATH = ''  
+cfg.LOSS.DISTILLATION.TEACHER_MODEL_TYPE = 'pymaf_net'  
+cfg.LOSS.DISTILLATION.FLEXIBLE_LOADING = True  
 
 cfg.MODEL = CN(new_allowed=True)
 

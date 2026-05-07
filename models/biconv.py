@@ -219,20 +219,20 @@ class QuanConv(nn.Conv2d):
         self.quan_a = name_a_dict[quan_name_a]
 
         diff_channels = self.out_channels - self.in_channels
-        # 使用PyTorch的padding方式
+        
         self.channel_pad = diff_channels
 
     def forward(self, inp):
         if self.nbit_w == 0 or self.nbit_a == 0:
             if self.stride == 2 or self.stride == (2, 2):
                 x = inp[:, :, ::2, ::2]
-                # 进行通道填充
+                
                 if self.channel_pad > 0:
                     pad_left = self.channel_pad // 2
                     pad_right = self.channel_pad - pad_left
                     x = F.pad(x, (0, 0, 0, 0, pad_left, pad_right), mode='constant', value=0)
                 return x
-            # 进行通道填充
+            
             if self.channel_pad > 0:
                 pad_left = self.channel_pad // 2
                 pad_right = self.channel_pad - pad_left

@@ -7,19 +7,19 @@ Things you need to change: *_ROOT that indicate the path to each dataset
 """
 from os.path import join, expanduser
 
-H36M_ROOT = join('/data/cyj/code/PyMAFX/data/dataset/human/h36m/h36m/dataT/h36m/images_S')#note需要进行细化路径
+H36M_ROOT = join('/data/cyj/code/PyMAFX/data/dataset/human/h36m/h36m/dataT/h36m/images_S')
 LSP_ROOT = join('/data/cyj/code/PyMAFX/data/dataset/human/LSP/lsp_dataset')
 LSP_ORIGINAL_ROOT = join('/data/cyj/code/PyMAFX/data/dataset/human/LSP/lsp_dataset_original')
 LSPET_ROOT = join('/data/cyj/code/PyMAFX/data/dataset/human/LSP/hr_lspet')
 MPII_ROOT = join('/data/cyj/code/PyMAFX/data/dataset/human/mpii/mpii_human_pose_v1')
 # MPII_ROOT = join('/data/jbs/Dataset/mpii_human_pose/mpii_human_pose')
 COCO_ROOT = join('/data/cyj/code/PyMAFX/data/dataset/coco')
-MPI_INF_3DHP_ROOT = join('/data/jbs/Datasets/mpi_inf_3dhp/mpi_inf_3dhp')#note好像有些问题
+MPI_INF_3DHP_ROOT = join('/data/jbs/Datasets/mpi_inf_3dhp/mpi_inf_3dhp')
 PW3D_ROOT = join('/data/cyj/code/PyMAFX/data/dataset/human/3DPW')
-UPI_S1H_ROOT = join('/opt/data/private/datasets', 'Datasets/human/upi-s1h')#note并没有
-SURREAL_ROOT = join('/opt/data/private/datasets', 'Datasets/human/SURREAL/data')#note并没有
-threeDOH50K_ROOT = join('/opt/data/private/datasets', 'Datasets/human/3DOH50K')#note并没有
-EHF_ROOT = join('/data/cyj/code/PyMAFX/data/dataset/human/EHF')  # EHF数据集路径
+UPI_S1H_ROOT = join('/opt/data/private/datasets', 'Datasets/human/upi-s1h')
+SURREAL_ROOT = join('/opt/data/private/datasets', 'Datasets/human/SURREAL/data')
+threeDOH50K_ROOT = join('/opt/data/private/datasets', 'Datasets/human/3DOH50K')
+EHF_ROOT = join('/data/cyj/code/PyMAFX/data/dataset/human/EHF')  
 
 # Output folder to save test/train npz files
 DATASET_NPZ_PATH = '/data/cyj/code/PyMAFX/data/dataset_extras'
@@ -89,8 +89,8 @@ DATASET_FILES = [{
     '3doh50k': join(DATASET_NPZ_PATH, 'threeDOH50K_testset.npz'),
     'agora': join(DATASET_NPZ_PATH, 'agora_test.npz'),
     'freihand': join(DATASET_NPZ_PATH, 'freihand_evaluation.npz'),
-    # MPII验证集 - 如果文件不存在，脚本会回退到使用训练集文件
-    # 'mpii': join(DATASET_NPZ_PATH, 'mpii_valid.npz'),  # 取消注释如果存在验证集文件
+    
+    
 },
     {
         'h36m': join(DATASET_NPZ_PATH, 'h36m_mosh_train.npz'),

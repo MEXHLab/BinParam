@@ -40,11 +40,11 @@ class DistillationLoss(nn.Module):
     
     def _cosine_loss(self, student_out, teacher_out):
         """余弦相似度损失"""
-        # 归一化特征
+        
         student_norm = F.normalize(student_out.view(student_out.size(0), -1), p=2, dim=1)
         teacher_norm = F.normalize(teacher_out.view(teacher_out.size(0), -1), p=2, dim=1)
         
-        # 余弦相似度损失 (1 - cosine_similarity)
+        
         cosine_sim = F.cosine_similarity(student_norm, teacher_norm, dim=1)
         return (1 - cosine_sim).mean()
 
@@ -59,7 +59,7 @@ class PyMAFDistillationLoss(DistillationLoss):
         """PyMAF编码器输出蒸馏损失计算"""
         losses = {}
         
-        # 编码器特征输出蒸馏 (vis_feat_list)
+        
         if 'vis_feat_list' in student_outputs and 'vis_feat_list' in teacher_outputs:
             encoder_loss = self._compute_encoder_distillation_loss(
                 student_outputs['vis_feat_list'], 
@@ -67,7 +67,7 @@ class PyMAFDistillationLoss(DistillationLoss):
             )
             losses['encoder_distillation'] = encoder_loss
         
-        # 中间特征层蒸馏（如果存在）
+        
         if hasattr(student_outputs, 'intermediate_features') and hasattr(teacher_outputs, 'intermediate_features'):
             feature_loss = self._compute_feature_distillation_loss(
                 student_outputs.intermediate_features, 
@@ -82,18 +82,18 @@ class PyMAFDistillationLoss(DistillationLoss):
         total_loss = 0.0
         count = 0
         
-        # 处理不同长度的特征列表
+        
         max_len = max(len(student_features), len(teacher_features))
         
         for i in range(max_len):
-            # 获取学生和教师特征，如果不存在则跳过
+            
             student_feat = student_features[i] if i < len(student_features) else None
             teacher_feat = teacher_features[i] if i < len(teacher_features) else None
             
             if student_feat is not None and teacher_feat is not None:
-                # 确保特征形状匹配
+                
                 if student_feat.shape != teacher_feat.shape:
-                    # 如果形状不匹配，调整到相同大小
+                    
                     if len(student_feat.shape) == 4:  # [B, C, H, W]
                         teacher_feat = torch.nn.functional.interpolate(
                             teacher_feat, 
@@ -102,7 +102,7 @@ class PyMAFDistillationLoss(DistillationLoss):
                             align_corners=False
                         )
                     elif len(student_feat.shape) == 2:  # [B, C]
-                        # 对于1D特征，使用线性插值
+                        
                         if teacher_feat.shape[1] != student_feat.shape[1]:
                             teacher_feat = torch.nn.functional.interpolate(
                                 teacher_feat.unsqueeze(-1), 
@@ -110,7 +110,7 @@ class PyMAFDistillationLoss(DistillationLoss):
                                 mode='linear'
                             ).squeeze(-1)
                     else:
-                        # 对于其他维度，尝试调整到相同大小
+                        
                         try:
                             teacher_feat = torch.nn.functional.interpolate(
                                 teacher_feat, 
@@ -122,7 +122,7 @@ class PyMAFDistillationLoss(DistillationLoss):
                             print(f'警告：无法调整特征形状 {teacher_feat.shape} -> {student_feat.shape}')
                             continue
                 
-                # 计算特征蒸馏损失
+                
                 try:
                     if self.distillation_type == 'kl':
                         loss = self._kl_divergence_loss(student_feat, teacher_feat)
@@ -144,14 +144,14 @@ class PyMAFDistillationLoss(DistillationLoss):
         total_loss = 0.0
         count = 0
         
-        # 遍历所有中间特征
+        
         for layer_name in student_features.keys():
             if layer_name in teacher_features:
                 student_feat = student_features[layer_name]
                 teacher_feat = teacher_features[layer_name]
                 
                 if student_feat is not None and teacher_feat is not None:
-                    # 确保特征形状匹配
+                    
                     if student_feat.shape != teacher_feat.shape:
                         teacher_feat = torch.nn.functional.interpolate(
                             teacher_feat, 
@@ -160,7 +160,7 @@ class PyMAFDistillationLoss(DistillationLoss):
                             align_corners=False
                         )
                     
-                    # 计算特征蒸馏损失
+                    
                     if self.distillation_type == 'kl':
                         loss = self._kl_divergence_loss(student_feat, teacher_feat)
                     elif self.distillation_type == 'mse':

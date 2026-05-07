@@ -7,10 +7,10 @@
 import torch
 from yacs.config import CfgNode as CN
 
-# 创建实验配置节点
+
 exp_cfg = CN(new_allowed=True)
 
-# 基础实验参数
+
 exp_cfg.EXPERIMENT = CN(new_allowed=True)
 exp_cfg.EXPERIMENT.ITER_NUMBER = 1
 exp_cfg.EXPERIMENT.POSE_DIM = 144
@@ -18,37 +18,37 @@ exp_cfg.EXPERIMENT.SHAPE_DIM = 10
 exp_cfg.EXPERIMENT.CAM_DIM = 12
 exp_cfg.EXPERIMENT.TEST_NUM = 26
 
-# 编码器相关配置
+
 exp_cfg.ENCODER = CN(new_allowed=True)
-exp_cfg.ENCODER.FEATURE_ENCODER_GRADIENT = True  # 冻结编码器的权重，（加载全精度的编码器的权重）
-exp_cfg.ENCODER.BINARIZE = False  # 编码器是否二值化
+exp_cfg.ENCODER.FEATURE_ENCODER_GRADIENT = True  
+exp_cfg.ENCODER.BINARIZE = False  
 
-# 解码器相关配置
+
 exp_cfg.DECODER = CN(new_allowed=True)
-exp_cfg.DECODER.BINARY_DECONV = False  # 反卷积的量化
-exp_cfg.DECODER.BINARIZE = False  # 解码器是否二值化
-exp_cfg.DECODER.BINARIZE_LAYER = "test"  # 二值化层名称
-exp_cfg.DECODER.BINARIZE_LAYER_DEPTH = 1  # 二值化层深度
-exp_cfg.DECODER.KEEP_LAST_LAYER_FULL_PRECISION = False  # 保持最后一层全精度
+exp_cfg.DECODER.BINARY_DECONV = False  
+exp_cfg.DECODER.BINARIZE = False  
+exp_cfg.DECODER.BINARIZE_LAYER = "test"  
+exp_cfg.DECODER.BINARIZE_LAYER_DEPTH = 1  
+exp_cfg.DECODER.KEEP_LAST_LAYER_FULL_PRECISION = False  
 
-# 网络架构相关配置
+
 exp_cfg.NETWORK = CN(new_allowed=True)
-exp_cfg.NETWORK.BN_MOMENTUM = 0.1  # 批量归一化的动量参数
+exp_cfg.NETWORK.BN_MOMENTUM = 0.1  
 
-# 量化相关配置
+
 exp_cfg.QUANTIZATION = CN(new_allowed=True)
-exp_cfg.QUANTIZATION.BINARY_ACTIVATION = True  # 是否使用二值化激活
-exp_cfg.QUANTIZATION.SCALING_FACTOR = True  # 是否使用缩放因子
+exp_cfg.QUANTIZATION.BINARY_ACTIVATION = True  
+exp_cfg.QUANTIZATION.SCALING_FACTOR = True  
 
-# 投影器相关配置
+
 exp_cfg.PROJECTOR = CN(new_allowed=True)
-exp_cfg.PROJECTOR.TYPE = "orthogonal"  # "orthogonal" 或 "hadamard"
-exp_cfg.PROJECTOR.EPS = 1e-6  # 数值稳定性参数
+exp_cfg.PROJECTOR.TYPE = "orthogonal"  
+exp_cfg.PROJECTOR.EPS = 1e-6  
 
-# 正则化相关配置
+
 exp_cfg.REGULARIZATION = CN(new_allowed=True)
-exp_cfg.REGULARIZATION.GROUP_EMA = True  # 是否使用分组指数移动平均
-exp_cfg.REGULARIZATION.EMA_DIM = 256  # EMA维度
+exp_cfg.REGULARIZATION.GROUP_EMA = True  
+exp_cfg.REGULARIZATION.EMA_DIM = 256  
 
 def get_experiment_config():
     """获取实验配置的默认值"""
@@ -86,7 +86,7 @@ def get_experiment_params():
         'bn_momentum': exp_cfg.NETWORK.BN_MOMENTUM,
     }
 
-# 预定义的实验配置
+
 EXPERIMENT_PRESETS = {
     'default': {
         'EXPERIMENT.ITER_NUMBER': 1,

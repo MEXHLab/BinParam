@@ -1,9 +1,9 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from .biconv import QuanConv  # 你的量化1x1模块
+from .biconv import QuanConv  
 
-# ========== 基础组件：仅支持 2D [B, D] ==========
+
 
 class LearnableBias(nn.Module):
     def __init__(self, dim: int):
@@ -12,13 +12,13 @@ class LearnableBias(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # x: [B, D]
         return x + self.bias
-# ParamPReLU = nn.PReLU  # 你的 PReLU
+
 class PReLU(nn.Module):
     def __init__(self, dim: int, init: float = 0.25):
         super().__init__()
         self.w = nn.Parameter(torch.ones(dim) * init)
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # F.prelu 支持 [B, D] + [D]
+        
         return F.prelu(x, self.w)
 
 class RPReLU(nn.Module):
@@ -30,7 +30,7 @@ class RPReLU(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.move2(self.act(self.move1(x)))
 
-# ========== 量化“线性”层（对外 2D 接口，内部调用 QuanConv） ==========
+
 
 class QuanLinear1x1(nn.Module):
     """
@@ -45,13 +45,13 @@ class QuanLinear1x1(nn.Module):
                               quan_name_w=quan_name_w, quan_name_a=quan_name_a,
                               nbit_w=nbit_w, nbit_a=nbit_a)
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        # 临时变形以复用 1x1： [B,D] -> [B,D,1,1] -> [B,D_out,1,1] -> [B,D_out]
+        
         x4 = x.unsqueeze(2).unsqueeze(3)
         y4 = self.qconv(x4)
         y  = y4.squeeze(3).squeeze(2)
         return y
 
-# ========== HMR 用二值 MLP（纯 2D） ==========
+
 
 class BiMlp(nn.Module):
     """
@@ -66,8 +66,8 @@ class BiMlp(nn.Module):
                  hidden_features: int = None,
                  out_features: int = None,
                  drop: float = 0.0,
-                 act_layer = RPReLU,         # 你的 RPReLU
-                 norm_type: str = 'bn',      # 'ln' | 'bn' | 'none'（推荐 ln）
+                 act_layer = RPReLU,         
+                 norm_type: str = 'bn',      
                  bi_method: str = 'xnor',
                  nbit_w1: int = 1, nbit_a1: int = 1,
                  nbit_w2: int = 1, nbit_a2: int = 1,
@@ -80,7 +80,7 @@ class BiMlp(nn.Module):
         self.hid_features = hidden_features
         self.out_features = out_features
 
-        # 归一化（纯 2D）
+        
         norm_type = (norm_type or 'none').lower()
         if norm_type == 'ln':
             self.norm1 = nn.LayerNorm(in_features)
@@ -92,25 +92,25 @@ class BiMlp(nn.Module):
             self.norm1 = nn.Identity()
             self.norm2 = nn.Identity()
 
-        # Pre-Act 偏置与激活
+        
         self.move_in  = LearnableBias(in_features)
         self.act1     = act_layer(in_features)
 
-        # 第一层量化线性
+        
         self.fc1 = QuanLinear1x1(
             in_features, hidden_features,
             quan_name_w=bi_method, quan_name_a=bi_method,
             nbit_w=nbit_w1, nbit_a=nbit_a1, bias=False
         )
 
-        # 二层间组门控（可学习阈值/尺度）
+        
         groups = max(1, hidden_features // 32)
         assert hidden_features % groups == 0, "hidden_features 应能整除 groups"
         self.groups  = groups
         self.g_alpha = nn.Parameter(torch.ones(groups))
         self.g_beta  = nn.Parameter(torch.zeros(groups))
 
-        # 第二层 Pre-Act & 量化线性
+        
         self.move_mid = LearnableBias(hidden_features)
         self.act2     = act_layer(hidden_features)
         self.fc2 = QuanLinear1x1(
@@ -119,7 +119,7 @@ class BiMlp(nn.Module):
             nbit_w=nbit_w2, nbit_a=nbit_a2, bias=False
         )
 
-        # 残差投影（线性），可选换成量化投影
+        
         self.proj1 = None
         if hidden_features != in_features:
             if proj_residual_quant:
@@ -150,26 +150,26 @@ class BiMlp(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         # x: [B, D]
-        # ---- 第一层（Pre-Act -> 量化线性）----
+        
         y = self.move_in(x)
         y = self.norm1(y)
         y = self.act1(y)
         y = self.fc1(y)
 
-        # 残差 1
+        
         # res1 = x if self.proj1 is None else self.proj1(x)
         # y = y + res1
 
-        # 组门控（稳住进入第二层的分布）
+        
         y = self._group_affine(y)
 
-        # ---- 第二层（Pre-Act -> 量化线性）----
+        
         y2 = self.move_mid(y)
         y2 = self.norm2(y2)
         y2 = self.act2(y2)
         z  = self.fc2(y2)
 
-        # 残差 2
+        
         # res2 = y if self.proj2 is None else self.proj2(y)
         # z = z + res2
 

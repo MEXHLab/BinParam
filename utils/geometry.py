@@ -362,10 +362,10 @@ def Rot_y(angle, category='torch', prepend_dim=True, device=None):
 	Return: Rotation matrix with shape [1, 3, 3] (prepend_dim=True)
 	'''
 	m = np.array([
-					[np.cos(angle), 0., np.sin(angle)],
-					[0., 1., 0.],
-					[-np.sin(angle), 0., np.cos(angle)]
-				])
+	    [np.cos(angle), 0., np.sin(angle)],
+	    [0., 1., 0.],
+	    [-np.sin(angle), 0., np.cos(angle)]
+	   ])
 	if category == 'torch':
 		if prepend_dim:
 			return torch.tensor(m, dtype=torch.float, device=device).unsqueeze(0)
@@ -387,10 +387,10 @@ def Rot_x(angle, category='torch', prepend_dim=True, device=None):
 	Return: Rotation matrix with shape [1, 3, 3] (prepend_dim=True)
 	'''
 	m = np.array([
-				    [1., 0., 0.],
-				    [0., np.cos(angle), -np.sin(angle)],
-				    [0., np.sin(angle), np.cos(angle)]
-				])
+	       [1., 0., 0.],
+	       [0., np.cos(angle), -np.sin(angle)],
+	       [0., np.sin(angle), np.cos(angle)]
+	   ])
 	if category == 'torch':
 		if prepend_dim:
 			return torch.tensor(m, dtype=torch.float, device=device).unsqueeze(0)
@@ -412,10 +412,10 @@ def Rot_z(angle, category='torch', prepend_dim=True, device=None):
 	Return: Rotation matrix with shape [1, 3, 3] (prepend_dim=True)
 	'''
 	m = np.array([
-				    [np.cos(angle), -np.sin(angle), 0.],
-				    [np.sin(angle), np.cos(angle), 0.],
-				    [0., 0., 1.]
-				])
+	       [np.cos(angle), -np.sin(angle), 0.],
+	       [np.sin(angle), np.cos(angle), 0.],
+	       [0., 0., 1.]
+	   ])
 	if category == 'torch':
 		if prepend_dim:
 			return torch.tensor(m, dtype=torch.float, device=device).unsqueeze(0)

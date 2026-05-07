@@ -30,9 +30,9 @@ def compute_similarity_transform(S1, S2):
     # 2. Compute variance of X1 used for scale.
     var1 = np.sum(X1**2)
     
-    # 检查数值稳定性
+    
     if var1 < 1e-10:
-        # 如果方差太小，返回原始数据
+        
         if transposed:
             return S1.T
         return S1
@@ -40,9 +40,9 @@ def compute_similarity_transform(S1, S2):
     # 3. The outer product of X1 and X2.
     K = X1.dot(X2.T)
     
-    # 检查矩阵K的条件数
+    
     if np.any(np.isnan(K)) or np.any(np.isinf(K)):
-        # 如果包含NaN或Inf，返回原始数据
+        
         if transposed:
             return S1.T
         return S1
@@ -61,28 +61,28 @@ def compute_similarity_transform(S1, S2):
         # 5. Recover scale.
         scale = np.trace(R.dot(K)) / var1
         
-        # 检查scale的合理性
+        
         if np.isnan(scale) or np.isinf(scale) or abs(scale) > 1e6:
             scale = 1.0
 
         # 6. Recover translation.
         t = mu2 - scale*(R.dot(mu1))
         
-        # 检查translation的合理性
+        
         if np.any(np.isnan(t)) or np.any(np.isinf(t)):
             t = np.zeros_like(t)
 
         # 7. Error:
         S1_hat = scale*R.dot(S1) + t
         
-        # 最终检查结果
+        
         if np.any(np.isnan(S1_hat)) or np.any(np.isinf(S1_hat)):
             if transposed:
                 return S1.T
             return S1
 
     except np.linalg.LinAlgError:
-        # SVD失败时的fallback
+        
         if transposed:
             return S1.T
         return S1
@@ -99,7 +99,7 @@ def compute_similarity_transform_batch(S1, S2):
         try:
             S1_hat[i] = compute_similarity_transform(S1[i], S2[i])
         except Exception as e:
-            # 如果单个样本处理失败，使用原始数据
+            
             print(f"Warning: Failed to process sample {i} in batch, using original data. Error: {e}")
             S1_hat[i] = S1[i]
     return S1_hat
